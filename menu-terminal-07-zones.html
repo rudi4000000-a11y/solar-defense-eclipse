@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Терминал-07 — Солнечная Оборона</title>
+<style>
+  /* Основной шрифт меню — RuinedC из вложения. */
+  @font-face {
+    font-family: "RuinedC";
+    src: url("fonts/RuinedC-v2.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "FantazianBold";
+    src: url("fonts/7fonts.ru_FantazianBold.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "RussoOne";
+    src: url("fonts/RussoOne-Regular.ttf") format("truetype");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #02030a;
+    --ink: #f2f7ff;
+    --muted: #9dabc9;
+    --cyan: #69ecff;
+    --pink: #ff3df0;
+    --violet: #8f7bff;
+    --gold: #ffd77a;
+    --font: "Segoe UI", "Bahnschrift", "Roboto", system-ui, sans-serif;
+    --display: "Segoe UI", "Bahnschrift", Roboto, system-ui, sans-serif;
+    --numeric: "Segoe UI", Roboto, system-ui, sans-serif;
+    --name-font: "RuinedC", "Segoe UI", sans-serif;
+    --chat-text: 16px;
+    --panel-text: var(--chat-size, 16px);
+    --neon: #c77dff;
+    --neon-glow: rgba(199, 125, 255, .8);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  button, input, textarea, select { font-family: inherit; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Служебной панели больше нет — на странице только меню. */
+  .stage { position: absolute; inset: 0; overflow: hidden; }
+  .screen {
+    position: absolute; inset: 0; display: none;
+    overflow: auto; isolation: isolate;
+    background:
+      radial-gradient(ellipse 58% 46% at 18% 22%, rgba(92, 67, 190, .2), transparent 70%),
+      radial-gradient(ellipse 52% 44% at 84% 76%, rgba(22, 104, 186, .16), transparent 72%),
+      radial-gradient(circle at 50% 48%, #0c1230 0%, #050817 46%, #02030a 100%);
+  }
+  .screen.active { display: block; }
+  .galaxy { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; opacity: .9; pointer-events: none; }
+  .veil {
+    position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(6, 9, 24, .28) 0%, rgba(3, 5, 14, .7) 68%, rgba(2, 3, 9, .93) 100%),
+      linear-gradient(90deg, rgba(2,3,9,.66), transparent 22%, transparent 78%, rgba(2,3,9,.66));
+  }
+
+  /* ---------- Общая разметка меню (одинаковый контент во всех вариантах) ---------- */
+  .menu { min-height: 100%; display: flex; flex-direction: column; padding: 14px clamp(14px, 3vw, 34px) 10px; }
+  .topbar {
+    display: flex; align-items: center; gap: 14px; min-height: 26px;
+    color: #8fe6ff; font-size: 12px; letter-spacing: .18em; text-transform: uppercase;
+    text-shadow: 1px 0 rgba(255, 61, 240, .5);
+  }
+  .topbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #dce5ff; }
+  .topbar .mark {
+    display: inline-grid; place-items: center; width: 20px; height: 20px;
+    border: 1px solid var(--cyan); color: var(--gold); font-size: 12px;
+    box-shadow: 0 0 12px rgba(105, 236, 255, .35);
+  }
+  .topbar .brand em { color: var(--gold); font-style: normal; }
+  .topbar .sys { margin-left: auto; color: #96a2c1; }
+  .topbar .sys b { color: var(--pink); font-weight: 700; }
+
+  .layout { flex: 1; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 16px; align-items: start; padding: 12px 0; }
+  .archive { position: relative; }
+  .panel-label {
+    color: #8fe6ff; font-size: 11px; font-weight: 700; letter-spacing: .22em;
+    text-transform: uppercase; margin-bottom: 8px; text-shadow: 1px 0 rgba(255,61,240,.5);
+  }
+  .panel-label::before { content: ">> "; color: var(--pink); }
+  .stat {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding: 6px 0; font-size: 12px; color: var(--muted);
+    border-bottom: 1px solid rgba(105, 236, 255, .13);
+  }
+  .stat b { color: #eaf3ff; font-size: 14px; font-family: var(--display); }
+  .stat b.gold, .gold { color: var(--gold); }
+  .side-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .side-actions button {
+    width: 100%; min-height: 30px; padding: 0 9px; text-align: left;
+    border: 1px solid rgba(105, 236, 255, .32);
+    background: linear-gradient(145deg, rgba(20, 18, 44, .9), rgba(6, 8, 20, .95));
+    color: #cdd8f0; font: 700 11px/1 var(--font); letter-spacing: .05em;
+    cursor: pointer; transition: .16s;
+  }
+  .side-actions button:hover { color: #fff; border-color: var(--pink); box-shadow: 0 0 16px rgba(255,61,240,.2); }
+  .side-actions button.voice { color: #9fe9ff; border-color: rgba(105,236,255,.5); }
+  .side-actions button.wide { text-align: center; }
+
+  .main { position: relative; min-width: 0; }
+  .titleblock { margin-bottom: 14px; }
+  .kicker {
+    color: #8fe6ff; font-size: 11px; font-weight: 700; letter-spacing: .26em;
+    text-transform: uppercase; margin-bottom: 6px; text-shadow: 1px 0 rgba(255,61,240,.55);
+  }
+  h1.title {
+    font: 700 clamp(30px, 4vw, 54px)/.95 var(--display);
+    letter-spacing: .045em; text-transform: uppercase; color: #f8faff;
+    filter: drop-shadow(2px 0 0 rgba(255,61,240,.25)) drop-shadow(-2px 0 0 rgba(105,236,255,.25));
+  }
+  h1.title span {
+    background: linear-gradient(180deg, #fff3b2 0%, #ffc94d 46%, #e9861e 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .subtitle {
+    margin-top: 7px; color: #a8b8d8; font-size: 11px; letter-spacing: .24em; text-transform: uppercase;
+  }
+  .subtitle i { display: inline-block; width: 26px; height: 1px; background: linear-gradient(90deg, var(--cyan), var(--pink)); vertical-align: middle; margin: 0 8px; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .card {
+    position: relative; min-height: 216px; padding: 14px 14px 12px; overflow: hidden;
+    border: 1px solid rgba(105, 236, 255, .32);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,61,240,.035) 0 6px, transparent 6px 12px),
+      linear-gradient(155deg, rgba(19, 16, 42, .94), rgba(4, 8, 20, .96));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.45);
+    transition: .2s;
+  }
+  .card:hover { border-color: rgba(255,61,240,.75); transform: translateY(-2px); box-shadow: 0 0 26px rgba(255,61,240,.18); }
+  .card .num {
+    position: absolute; right: 8px; top: 2px; font: 700 46px/1 var(--display);
+    color: rgba(105, 236, 255, .09); letter-spacing: -.04em;
+  }
+  .card .eyebrow { color: var(--pink); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 6px; }
+  .card .name { font: 700 18px/1.2 var(--display); letter-spacing: .04em; color: #eaf6ff; }
+  .card .desc { margin-top: 10px; color: #aab8d6; font-size: 12px; line-height: 1.5; }
+  .card .hint { margin-top: 8px; color: #8491b0; font-size: 11px; line-height: 1.4; font-style: italic; }
+  .card .launch {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+    color: #06121f; background: linear-gradient(100deg, #69ecff, #a78bff 48%, #ff3df0);
+    border: 1px solid #a9f4ff; padding: 7px 11px; font: 700 11px/1 var(--font);
+    letter-spacing: .08em; text-transform: uppercase;
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+  .card.locked { opacity: .58; }
+  .card.locked .launch { color: #c6d0e8; background: rgba(105,236,255,.08); border-color: rgba(105,236,255,.3); }
+
+  .contracts { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .contracts .lead { color: #8fe6ff; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; margin-right: 2px; }
+  .contracts button {
+    border: 1px solid rgba(255, 215, 122, .42); background: rgba(255, 215, 122, .06);
+    color: #ffe1a0; padding: 6px 9px; font: 700 11px/1 var(--font); letter-spacing: .04em; cursor: pointer;
+  }
+  .contracts button:hover { background: rgba(255,215,122,.16); box-shadow: 0 0 14px rgba(255,215,122,.2); }
+  .contracts .note { flex-basis: 100%; color: #8491b0; font-size: 11px; line-height: 1.4; }
+
+  .footline {
+    display: flex; gap: 16px; justify-content: space-between; align-items: center;
+    padding-top: 8px; border-top: 1px solid rgba(105,236,255,.16);
+    color: #7f8dab; font-size: 11px; letter-spacing: .05em;
+  }
+  .footline kbd { color: #dce5ff; border: 1px solid rgba(105,236,255,.35); padding: 1px 4px; font: inherit; }
+
+  /* Кнопка полноэкранного режима — тот же стиль, что и пункты меню. */
+  .fullscreen-btn {
+    position: fixed; z-index: 60;
+    right: clamp(14px, 3vw, 34px); bottom: clamp(10px, 1.6vh, 22px);
+    min-width: 178px; min-height: 38px; padding: 0 14px;
+    color: var(--neon);
+    text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 12px var(--neon-glow);
+    font: 700 12px/1 var(--font); letter-spacing: .08em; text-transform: uppercase;
+    border: 1px solid rgba(105,236,255,.5);
+    background:
+      radial-gradient(circle at 18% 50%, rgba(105,236,255,.18), transparent 42%),
+      radial-gradient(circle at 82% 50%, rgba(255,61,240,.16), transparent 42%),
+      linear-gradient(145deg, rgba(20,18,44,.94), rgba(6,8,20,.97));
+    background-size: 140% 100%, 140% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0;
+    box-shadow: inset 0 1px 0 rgba(105,236,255,.18), inset 0 0 0 1px rgba(255,61,240,.12);
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+    cursor: pointer; transition: background-position .3s, box-shadow .2s, color .2s, border-color .2s;
+  }
+
+  .corner { position: absolute; width: 15px; height: 15px; pointer-events: none; z-index: 3; opacity: .85; }
+  .corner.tl { top: 0; left: 0; border-top: 2px solid var(--cyan); border-left: 2px solid var(--cyan); }
+  .corner.tr { top: 0; right: 0; border-top: 2px solid var(--pink); border-right: 2px solid var(--pink); }
+  .corner.bl { bottom: 0; left: 0; border-bottom: 2px solid var(--pink); border-left: 2px solid var(--pink); }
+  .corner.br { bottom: 0; right: 0; border-bottom: 2px solid var(--cyan); border-right: 2px solid var(--cyan); }
+
+  /* Метки зон, легенда и редактирование панелей отключены. */
+
+  /* ===== 1. Терминал-07 — прямой продолжение планшета из описания ===== */
+  .screen[data-style="terminal"] .menu { padding-top: 12px; }
+  .screen[data-style="terminal"] .veil { opacity: 1; }
+  .screen[data-style="terminal"] .archive {
+    padding: 6px 6px 8px;
+    border: 1px solid rgba(105,236,255,.48);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,61,240,.04) 0 6px, transparent 6px 12px),
+      linear-gradient(150deg, rgba(18,12,38,.97), rgba(4,8,20,.98));
+    box-shadow: inset 0 0 0 1px rgba(255,61,240,.14), 0 0 28px rgba(105,236,255,.14);
+    clip-path: polygon(12px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 22px);
+  }
+  .screen[data-style="terminal"] .archive::before {
+    content: ""; position: absolute; left: 12px; right: 22px; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet) 48%, var(--pink));
+    box-shadow: 0 0 12px rgba(105,236,255,.6), 0 0 18px rgba(255,61,240,.35);
+  }
+  .screen[data-style="terminal"] .main {
+    padding: 16px 20px 18px;
+    border: 1px solid rgba(105,236,255,.5);
+    background:
+      linear-gradient(90deg, rgba(255,61,240,.07) 0 2px, transparent 2px),
+      radial-gradient(ellipse at 50% 0%, rgba(42,30,86,.55), rgba(3,6,14,.35) 72%),
+      repeating-linear-gradient(180deg, rgba(0,0,0,.1) 0 1px, transparent 1px 4px);
+    box-shadow: 0 24px 80px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,61,240,.16), 0 0 34px rgba(105,236,255,.14);
+    clip-path: polygon(14px 0, calc(100% - 34px) 0, 100% 34px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 34px);
+  }
+  .screen[data-style="terminal"] .titleblock { margin-top: 12px; }
+  .screen[data-style="terminal"] h1.title { font-size: clamp(32px, 3.8vw, 52px); }
+  .screen[data-style="terminal"] .card { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); }
+
+  /* Новая структура: главный экран — бывшая зона 2, плюс два экрана режимов. */
+  .hero-actions { display: grid; gap: 8px; margin-bottom: 12px; }
+  .hero {
+    width: 100%; min-height: 40px; padding: 0 12px; text-align: left;
+    border: 1px solid rgba(105,236,255,.5);
+    background: linear-gradient(145deg, rgba(20,18,44,.95), rgba(6,8,20,.98));
+    color: #cdd8f0; font: 700 12px/1 var(--font); letter-spacing: .1em;
+    text-transform: uppercase; cursor: pointer; transition: .18s;
+  }
+  /* 13 и 14 не выделяются цветом — единый вид кнопок зоны 2 задаётся ниже. */
+  .back-btn {
+    display: inline-flex; align-items: center; min-height: 26px; padding: 0 12px;
+    border: 1px solid #a9f4ff; color: #06121f;
+    background: linear-gradient(100deg, #69ecff, #a78bff 48%, #ff3df0);
+    box-shadow: 0 0 20px rgba(255,61,240,.35);
+    font: 800 11px/1 var(--font); letter-spacing: .1em; text-transform: uppercase;
+    white-space: nowrap; cursor: pointer; transition: .18s;
+  }
+  .back-btn:hover { filter: brightness(1.16); box-shadow: 0 0 28px rgba(255,61,240,.5); }
+  .screen[data-screen="main"] .back-btn { display: none; }
+  .screen[data-screen="main"] .main { display: none; }
+  .screen[data-screen="main"] .layout {
+    /* Центральная зона 2 сужается, чтобы боковые панели 15/16/3/17 её не перекрывали. */
+    grid-template-columns: minmax(0, min(43vw, 1200px));
+    justify-content: center;
+    align-items: center;
+  }
+  .screen[data-screen="main"] .menu { position: relative; }
+  /* Название из заставки — сверху по центру главного экрана. */
+  .screen:not([data-screen="main"]) .splash-title { display: none; }
+  .screen[data-screen="main"] .splash-title {
+    position: absolute; z-index: 5; left: 50%; top: clamp(6px, 1.2vh, 18px);
+    transform: translateX(-50%); text-align: center; pointer-events: none;
+  }
+  .splash-kicker {
+    color: #95a2c6; font-size: clamp(9px, .6vw, 12px); font-weight: 700;
+    letter-spacing: .28em; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .splash-title h2 {
+    font: 700 clamp(28px, min(2.5vw, 4.2vh), 76px)/.92 var(--display);
+    letter-spacing: .02em; text-transform: uppercase; color: #f8faff;
+    filter: drop-shadow(0 4px 24px rgba(0,0,0,.55));
+  }
+  .splash-title h2 span { display: block; }
+  .splash-title h2 .gold {
+    background: linear-gradient(180deg, #fff3b2 0%, #ffc94d 46%, #e9861e 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255,180,50,.28));
+  }
+  .splash-rule { display: flex; align-items: center; gap: 12px; width: min(480px, 92%); margin: 9px auto 0; }
+  .splash-rule i { height: 1px; flex: 1; background: linear-gradient(90deg, transparent, rgba(255,190,80,.55)); }
+  .splash-rule i:last-child { background: linear-gradient(90deg, rgba(255,190,80,.55), transparent); }
+  .splash-rule em {
+    color: #ffd888; font-style: normal; font-size: clamp(10px, .6vw, 12px);
+    letter-spacing: .46em; font-weight: 700; text-indent: .46em;
+  }
+  /* Зоны 15/16/3/17: размеры и положение заданы по выбору пользователя. */
+  .screen[data-screen="main"] .side-right,
+  .screen[data-screen="main"] .side-slots {
+    position: static; display: block; width: auto; height: auto; margin: 0;
+  }
+  .screen[data-screen="main"] .side-slots .slot:nth-child(1),
+  .screen[data-screen="main"] .side-slots .slot:nth-child(2),
+  .screen[data-screen="main"] .side-right .slot,
+  .screen[data-screen="main"] .stats {
+    position: absolute; z-index: 4;
+  }
+  /* Размеры и положения окон заданы по выбору пользователя (в % от экрана). */
+  /* 15 — Хроники: узкая и высокая панель слева. */
+  .screen[data-screen="main"] .side-slots .slot:nth-child(1) {
+    left: 1.59%; top: 3.66%; width: 17.02%; height: 62.86%;
+  }
+  /* 16 — Чат: широкая панель слева снизу. */
+  .screen[data-screen="main"] .side-slots .slot:nth-child(2) {
+    left: 1.41%; top: 69.49%; width: 25.08%; height: 27.43%;
+  }
+  /* 3 — Личный архив: компактная панель справа сверху. */
+  .screen[data-screen="main"] .stats {
+    left: 73.55%; top: 14.17%; width: 15.5%; height: 21.75%; overflow: hidden;
+    container-type: inline-size;
+    padding: 14px 14px 16px;
+    border: 1px solid rgba(105,236,255,.5);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,61,240,.035) 0 6px, transparent 6px 12px),
+      linear-gradient(150deg, rgba(18,12,38,.97), rgba(4,8,20,.98));
+    box-shadow: inset 0 0 0 1px rgba(255,61,240,.14), 0 0 28px rgba(105,236,255,.14);
+    clip-path: polygon(12px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 22px);
+  }
+  .screen[data-screen="main"] .stats::before {
+    content: ""; position: absolute; left: 12px; right: 22px; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet) 48%, var(--pink));
+    box-shadow: 0 0 12px rgba(105,236,255,.6), 0 0 18px rgba(255,61,240,.35);
+  }
+  .screen:not([data-screen="main"]) .stats,
+  .screen:not([data-screen="main"]) .side-right,
+  .screen:not([data-screen="main"]) .side-slots { display: none; }
+  /* 17 — Планетарные вылазки: компактная панель справа снизу. */
+  .screen[data-screen="main"] .side-right .slot {
+    left: 73.33%; top: 45.82%; width: 15.28%; height: 21.8%;
+  }
+  .screen[data-screen="main"] .slot {
+    display: flex; flex-direction: column;
+    border: 1px solid rgba(105,236,255,.5);
+    background:
+      repeating-linear-gradient(135deg, rgba(255,61,240,.035) 0 6px, transparent 6px 12px),
+      linear-gradient(150deg, rgba(18,12,38,.97), rgba(4,8,20,.98));
+    box-shadow: inset 0 0 0 1px rgba(255,61,240,.14), 0 0 28px rgba(105,236,255,.14);
+    clip-path: polygon(12px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 22px);
+  }
+  .screen[data-screen="main"] .slot::before {
+    content: ""; position: absolute; left: 12px; right: 22px; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet) 48%, var(--pink));
+    box-shadow: 0 0 12px rgba(105,236,255,.6), 0 0 18px rgba(255,61,240,.35);
+  }
+  /* Содержимое окон 15–17. */
+  .slot-head {
+    position: relative; z-index: 2; flex: 0 0 auto;
+    padding: 9px 30px 7px 14px; text-align: center;
+    font: 800 clamp(12px, .7vw, 17px)/1.15 var(--display);
+    letter-spacing: .12em; text-transform: uppercase; color: #eaf3ff;
+    text-shadow: 0 0 10px rgba(105,236,255,.45);
+    border-bottom: 1px solid rgba(105,236,255,.28);
+    background: linear-gradient(90deg, transparent, rgba(105,236,255,.1), transparent);
+  }
+  .slot-body {
+    flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 10px 12px 12px;
+    container-type: inline-size; /* размеры содержимого чата следуют за шириной окна */
+  }
+  /* 15 — Хроники: готовые строки данных. */
+  .chronicle { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+  .chronicle-row {
+    display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center;
+    gap: 8px; min-height: 46px; padding: 6px 8px;
+    border-left: 2px solid rgba(255,61,240,.55);
+    background: linear-gradient(90deg, rgba(255,61,240,.09), rgba(105,236,255,.04));
+    font: 700 var(--panel-text)/1.35 var(--font); color: #cdd8f0;
+  }
+  .chronicle-row .date { color: var(--gold); font-size: var(--panel-text); letter-spacing: 0; }
+  .chronicle-row span:last-child { white-space: normal; line-height: 1.25; }
+  /* 16 — чат с ботами-подсказчиками: размеры следуют за окном (cqw). */
+  .chat { display: flex; flex-direction: column; height: 100%; min-height: 0; gap: clamp(6px, 1.4cqw, 12px); }
+  .bot-tabs { flex: 0 0 auto; display: flex; gap: clamp(4px, 1cqw, 8px); }
+  .bot-tab {
+    flex: 1 1 0; min-width: 0; padding: clamp(5px, 1.3cqw, 10px) 4px;
+    border: 1px solid rgba(199,125,255,.35); background: rgba(4,8,20,.7);
+    font: 700 16px/1.2 var(--font);
+    letter-spacing: .02em; cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .bot-tab:hover { border-color: var(--neon); background: rgba(199,125,255,.12); }
+  .bot-tab.active {
+    border-color: var(--neon); background: rgba(199,125,255,.18);
+    box-shadow: 0 0 12px rgba(199,125,255,.35), inset 0 0 12px rgba(199,125,255,.12);
+  }
+  .chat-messages {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: clamp(5px, 1.2cqw, 10px);
+    padding: clamp(6px, 1.6cqw, 14px);
+    border: 1px solid rgba(199,125,255,.22); background: rgba(4,8,20,.62);
+    scrollbar-width: thin; scrollbar-color: rgba(199,125,255,.5) transparent;
+  }
+  .chat-messages::-webkit-scrollbar { width: 6px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: rgba(199,125,255,.5); }
+  .msg {
+    max-width: 86%; padding: clamp(6px, 1.4cqw, 11px) clamp(8px, 2cqw, 14px);
+    font: 700 16px/1.35 var(--font);
+    overflow-wrap: anywhere; white-space: pre-line; animation: chat-pop .16s ease;
+  }
+  @keyframes chat-pop { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .msg.user {
+    align-self: flex-end; border: 1px solid rgba(105,236,255,.5);
+    border-right-width: 2px; background: rgba(105,236,255,.13);
+  }
+  .msg.bot {
+    align-self: flex-start; border: 1px solid rgba(199,125,255,.35);
+    border-left: 2px solid var(--bot-accent, var(--neon));
+    background: rgba(199,125,255,.08);
+  }
+  .msg .who {
+    display: block; margin-bottom: 3px; font-size: 16px;
+    letter-spacing: .08em; text-transform: uppercase; opacity: .8;
+  }
+  .typing {
+    align-self: flex-start; padding: 2px 8px;
+    font: 700 16px/1.3 var(--font); opacity: .8;
+  }
+  .chat-form { flex: 0 0 auto; display: flex; gap: clamp(5px, 1.2cqw, 10px); }
+  .chat-field {
+    flex: 1 1 auto; min-width: 0; padding: clamp(7px, 1.7cqw, 13px) clamp(8px, 2cqw, 14px);
+    border: 1px solid rgba(199,125,255,.4); background: rgba(4,8,20,.8);
+    font: 700 16px/1.2 var(--font); letter-spacing: .02em; outline: none;
+  }
+  .chat-field::placeholder { color: rgba(199,125,255,.55); opacity: 1; }
+  .chat-field:focus { border-color: var(--neon); box-shadow: 0 0 10px rgba(199,125,255,.35); }
+  .chat-send {
+    flex: 0 0 auto; min-width: clamp(42px, 10cqw, 68px);
+    border: 1px solid var(--neon); background: rgba(199,125,255,.2);
+    font: 700 16px/1 var(--font); cursor: pointer;
+    transition: background .2s, box-shadow .2s;
+  }
+  .chat-send:hover { background: rgba(199,125,255,.35); box-shadow: 0 0 14px rgba(199,125,255,.45); }
+  /* 17 — Рекорды планетарных вылазок. */
+  .records { display: flex; flex-direction: column; gap: 5px; height: 100%; }
+  .record-row {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center; gap: 7px; min-height: 46px; padding: 6px 8px;
+    border-left: 2px solid rgba(105,236,255,.5);
+    background: linear-gradient(90deg, rgba(105,236,255,.08), rgba(255,61,240,.05));
+    font: 700 var(--panel-text)/1.35 var(--font); color: #cdd8f0;
+  }
+  .record-row .rank { color: var(--gold); font-size: var(--panel-text); }
+  .record-row .place { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .record-row b { color: #eaf3ff; font-size: var(--panel-text); }
+  .record-row.head {
+    min-height: 34px; padding-top: 4px; padding-bottom: 4px;
+    border-left-color: var(--pink); background: rgba(255,61,240,.1);
+    color: #9fb4d8; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .record-row.head .rank { color: #9fb4d8; font-size: 1em; }
+  /* Цифры по всему меню — обычный привычный шрифт. */
+  .stat b, .card .num, .chronicle-row .date,
+  .record-row .rank, .record-row b, .sys, .contracts button,
+  .footline, .eyebrow {
+    font-family: var(--numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Зона 2 под размер экрана: панель и внутренние блоки тянутся вместе. */
+  /* Поля уменьшены, чтобы буквы в кнопках не сжимались. */
+  .screen[data-screen="main"] .menu { padding: 2px; }
+  .screen[data-screen="main"] .archive {
+    /* Размер и положение зоны 2 заданы по выбору пользователя (в % от экрана). */
+    position: absolute; z-index: 3;
+    left: 40.532%; top: 16.297%; width: 19.202%; height: 66.228%;
+    display: flex; flex-direction: column; gap: 0;
+    padding: 0;
+  }
+  /* Заголовок зоны 2 по центру сверху. */
+  .screen[data-screen="main"] .main-title {
+    flex: 0 0 auto; text-align: center; padding: 0 0 2px;
+    font: 800 clamp(16px, 1.15vw, 26px)/1.1 var(--display);
+    letter-spacing: .2em; text-transform: uppercase; color: #eaf3ff;
+    text-shadow: 0 0 16px rgba(105,236,255,.45);
+    border-bottom: 1px solid rgba(255,61,240,.35);
+    background: linear-gradient(90deg, transparent, rgba(105,236,255,.12), transparent);
+  }
+  .screen[data-screen="main"] .main-title::before,
+  .screen[data-screen="main"] .main-title::after {
+    content: "*"; color: var(--gold); font-size: .7em; margin: 0 6px;
+    text-shadow: 0 0 12px rgba(255,215,122,.7);
+  }
+  /* 13/14 и девять строк действий делят высоту поровну на 11 строк. */
+  .screen[data-screen="main"] .hero-actions {
+    flex: 2 1 auto; min-height: 0; margin-bottom: 0; gap: 2px;
+    display: grid; grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .screen[data-screen="main"] .stats { flex: 0 0 auto; }
+  .screen[data-screen="main"] .side-actions {
+    flex: 9 1 auto; min-height: 0; margin-top: 0; gap: 2px;
+    display: grid; grid-template-rows: repeat(9, minmax(0, 1fr));
+  }
+  /* Нижняя неоновая кромка панели в стиле «Терминал-07». */
+  .screen[data-screen="main"] .archive::after {
+    content: ""; position: absolute; left: 12px; right: 22px; bottom: 0; height: 2px;
+    background: linear-gradient(90deg, var(--pink), var(--violet) 48%, var(--cyan));
+    box-shadow: 0 0 12px rgba(255,61,240,.55), 0 0 18px rgba(105,236,255,.3);
+  }
+  /* Внутренние блоки зоны 2: крупнее, с рамками в тему меню. */
+  .screen[data-screen="main"] .hero,
+  .screen[data-screen="main"] .side-actions button {
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  }
+  .screen[data-screen="main"] .hero {
+    position: relative; min-height: 64px; text-align: center;
+    font-size: clamp(14px, .9vw, 20px);
+    background:
+      radial-gradient(circle at 18% 50%, rgba(105,236,255,.22), transparent 42%),
+      radial-gradient(circle at 82% 50%, rgba(255,61,240,.2), transparent 42%),
+      repeating-linear-gradient(135deg, rgba(255,61,240,.035) 0 6px, transparent 6px 12px),
+      linear-gradient(180deg, rgba(20,18,44,.95), rgba(6,8,20,.98));
+    background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0, 0 0;
+    box-shadow: inset 0 1px 0 rgba(105,236,255,.18), inset 0 0 0 1px rgba(255,61,240,.12);
+    transition: background-position .3s, box-shadow .2s, color .2s, border-color .2s;
+  }
+  .screen[data-screen="main"] .hero::before {
+    content: "*"; position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%); color: var(--gold);
+    font-size: 18px; opacity: 0; transition: opacity .2s;
+    text-shadow: 0 0 14px rgba(255,215,122,.8); pointer-events: none;
+  }
+  .screen[data-screen="main"] .hero:hover::before { opacity: 1; }
+  .screen[data-screen="main"] .hero:hover {
+    background-position: 0 0, 100% 0, 0 0, 0 0;
+    color: #fff; border-color: var(--pink);
+    box-shadow: 0 0 30px rgba(255,61,240,.35), inset 0 0 24px rgba(105,236,255,.14);
+  }
+  .screen[data-screen="main"] .panel-label {
+    text-align: center; font-size: clamp(12px, .8vw, 17px);
+  }
+  .screen[data-screen="main"] .stat {
+    justify-content: center; gap: 16px;
+    font-size: var(--panel-text);
+    border-bottom-color: rgba(105,236,255,.3);
+  }
+  .screen[data-screen="main"] .stat b { font-size: var(--panel-text); }
+  /* Одинаковый неоновый hover для всех кнопок зоны 2: и 13/14, и строк действий. */
+  .screen[data-screen="main"] .side-actions button {
+    position: relative;
+    min-height: 52px; text-align: center; padding: 0 8px;
+    font-size: clamp(12px, .8vw, 17px);
+    border-color: rgba(105,236,255,.5);
+    background:
+      radial-gradient(circle at 18% 50%, rgba(105,236,255,.22), transparent 42%),
+      radial-gradient(circle at 82% 50%, rgba(255,61,240,.2), transparent 42%),
+      linear-gradient(90deg, rgba(255,61,240,.2) 0 3px, transparent 3px),
+      linear-gradient(180deg, rgba(20,18,44,.92), rgba(6,8,20,.96));
+    background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0, 0 0;
+    box-shadow:
+      inset 0 1px 0 rgba(105,236,255,.18),
+      inset 0 0 0 1px rgba(255,61,240,.12);
+    transition: background-position .3s, box-shadow .2s, color .2s, border-color .2s;
+  }
+  .screen[data-screen="main"] .side-actions button::before {
+    content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(105,236,255,.55), transparent);
+    pointer-events: none;
+  }
+  .screen[data-screen="main"] .side-actions button::after {
+    content: "*"; position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%); color: var(--gold);
+    font-size: 16px; opacity: 0; transition: opacity .2s;
+    text-shadow: 0 0 14px rgba(255,215,122,.8); pointer-events: none;
+  }
+  .screen[data-screen="main"] .side-actions button:hover {
+    background-position: 0 0, 100% 0, 0 0, 0 0;
+    color: #fff; border-color: var(--pink);
+    box-shadow: 0 0 30px rgba(255,61,240,.35), inset 0 0 24px rgba(105,236,255,.14), inset 0 1px 0 rgba(255,215,122,.25);
+  }
+  .screen[data-screen="main"] .side-actions button:hover::after { opacity: 1; }
+
+  /* Финальное выравнивание: все 11 кнопок зоны 2 идентичны — и 13/14, и строки действий. */
+  .screen[data-screen="main"] .hero,
+  .screen[data-screen="main"] .side-actions button {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 0; padding: 0; text-align: center;
+    font: 700 clamp(14px, .95vw, 21px)/1 var(--font);
+    letter-spacing: .08em; text-transform: uppercase;
+    color: #cdd8f0; border-color: rgba(105,236,255,.5);
+    background:
+      radial-gradient(circle at 18% 50%, rgba(105,236,255,.22), transparent 42%),
+      radial-gradient(circle at 82% 50%, rgba(255,61,240,.2), transparent 42%),
+      linear-gradient(90deg, rgba(255,61,240,.2) 0 3px, transparent 3px),
+      linear-gradient(180deg, rgba(20,18,44,.92), rgba(6,8,20,.96));
+    background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0, 0 0;
+    box-shadow: inset 0 1px 0 rgba(105,236,255,.18), inset 0 0 0 1px rgba(255,61,240,.12);
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+    transition: background-position .3s, box-shadow .2s, color .2s, border-color .2s;
+  }
+  .screen[data-screen="main"] .hero::before,
+  .screen[data-screen="main"] .side-actions button::before {
+    content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(105,236,255,.55), transparent);
+    pointer-events: none;
+  }
+  .screen[data-screen="main"] .hero::after,
+  .screen[data-screen="main"] .side-actions button::after {
+    content: "*"; position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%); color: var(--gold);
+    font-size: 16px; opacity: 0; transition: opacity .2s;
+    text-shadow: 0 0 14px rgba(255,215,122,.8); pointer-events: none;
+  }
+  .screen[data-screen="main"] .hero:hover,
+  .screen[data-screen="main"] .side-actions button:hover {
+    background-position: 0 0, 100% 0, 0 0, 0 0;
+    color: #fff; border-color: var(--pink);
+    box-shadow: 0 0 30px rgba(255,61,240,.35), inset 0 0 24px rgba(105,236,255,.14), inset 0 1px 0 rgba(255,215,122,.25);
+  }
+  .screen[data-screen="main"] .hero:hover::after,
+  .screen[data-screen="main"] .side-actions button:hover::after { opacity: 1; }
+
+  .screen:not([data-screen="main"]) .archive { display: none; }
+  .screen:not([data-screen="main"]) .layout { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .screen:not([data-screen="main"]) .main { display: flex; flex-direction: column; min-height: 0; }
+  .screen:not([data-screen="main"]) .titleblock { flex: 0 0 auto; }
+  /* Контракт до старта зафиксирован под карточками и не наезжает на них. */
+  .screen:not([data-screen="main"]) .contracts {
+    position: fixed; left: 1.98%; right: 1.98%; top: 85%;
+    flex: 0 0 auto; margin: 0; z-index: 3;
+    gap: clamp(6px, .5vw, 12px);
+  }
+  /* Зона 7: крупнее и ниже, текст в ней по центру. */
+  .screen:not([data-screen="main"]) .titleblock {
+    text-align: center; margin-top: clamp(30px, 6vh, 120px);
+  }
+  .screen:not([data-screen="main"]) .kicker {
+    font-size: clamp(16px, 1.4vw, 22px); margin-bottom: 10px;
+  }
+  .screen:not([data-screen="main"]) h1.title {
+    font-size: clamp(48px, 6vw, 92px);
+  }
+  .screen:not([data-screen="main"]) .subtitle {
+    font-size: clamp(14px, 1.2vw, 20px); margin-top: 12px;
+  }
+  /* 8–10: три варианта внизу, почти на всю ширину экрана, по порядку 01–03.
+     Положение задано в процентах, чтобы не «плыть» при другом масштабе окна. */
+  .screen:not([data-screen="main"]) .cards {
+    position: fixed; inset: 0; z-index: 2;
+    display: block; margin: 0; height: auto;
+    pointer-events: none;
+  }
+  .screen:not([data-screen="main"]) .card {
+    display: flex; align-items: center; min-height: 0;
+    gap: clamp(12px, 1.6vw, 26px); padding: clamp(12px, 1.4vw, 24px);
+  }
+  /* Заглушка под будущую картинку — слева в каждой карточке. */
+  .card-art {
+    flex: 0 0 clamp(120px, 16vw, 260px); align-self: stretch;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(6px, .8vw, 12px);
+    border: 1px dashed rgba(199,125,255,.5);
+    background:
+      repeating-linear-gradient(135deg, rgba(199,125,255,.06) 0 8px, transparent 8px 16px),
+      rgba(4,8,20,.6);
+    font-size: clamp(48px, 6vw, 96px); line-height: 1;
+  }
+  .card-art small {
+    font-size: clamp(10px, .9vw, 14px); letter-spacing: .2em; text-transform: uppercase;
+  }
+  .screen:not([data-screen="main"]) .card-copy {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .screen:not([data-screen="main"]) .card-copy .num { right: 10px; top: 6px; }
+  /* Крупнее картинка-заглушка и весь текст, без обрезки по краям. */
+  .screen:not([data-screen="main"]) .card-art {
+    flex-basis: clamp(260px, 20vw, 560px); font-size: clamp(96px, 8vw, 180px);
+  }
+  .screen:not([data-screen="main"]) .card-art small { font-size: clamp(18px, 1.4vw, 28px); }
+  /* Картинки карточек «Развитие», «Арена» и «Галактическая экспансия». */
+  .card-art--development,
+  .card-art--arena,
+  .card-art--expansion {
+    border: 1px solid rgba(199,125,255,.45);
+  }
+  .card-art--development i, .card-art--development small,
+  .card-art--arena i, .card-art--arena small,
+  .card-art--expansion i, .card-art--expansion small { display: none; }
+  .card-art--development {
+    background:
+      linear-gradient(180deg, rgba(4,8,20,.05), rgba(4,8,20,.35)),
+      url("menu-assets/card-development.jpeg") center / cover no-repeat;
+  }
+  .card-art--arena {
+    background:
+      linear-gradient(180deg, rgba(4,8,20,.05), rgba(4,8,20,.35)),
+      url("menu-assets/card-arena.jpeg") center / cover no-repeat;
+  }
+  .card-art--expansion {
+    background:
+      linear-gradient(180deg, rgba(4,8,20,.05), rgba(4,8,20,.35)),
+      url("menu-assets/card-expansion.png") center / cover no-repeat;
+  }
+  .screen:not([data-screen="main"]) .card-copy { gap: clamp(6px, .7vw, 14px); }
+  .screen:not([data-screen="main"]) .card-copy .num { font-size: clamp(56px, 4vw, 74px); }
+  .screen:not([data-screen="main"]) .card-copy .eyebrow {
+    font-size: clamp(18px, 1.4vw, 26px); margin-bottom: 0;
+  }
+  .screen:not([data-screen="main"]) .card-copy .name { font-size: clamp(32px, 2.5vw, 44px); }
+  .screen:not([data-screen="main"]) .card-copy .desc {
+    font-size: clamp(20px, 1.7vw, 30px); line-height: 1.35; margin-top: 0;
+  }
+  .screen:not([data-screen="main"]) .card-copy .hint {
+    font-size: clamp(18px, 1.4vw, 26px); margin-top: 0;
+  }
+  .screen:not([data-screen="main"]) .card-copy .launch {
+    font-size: clamp(18px, 1.4vw, 26px); padding: 10px 18px; margin-top: 4px;
+  }
+  /* «Оборона» и «Продолжить» — один и тот же экран, без особых выделений. */
+
+  /* Массив текста, кнопки и числа — обычный шрифт; названия — RuinedC + золото. */
+  .menu, .menu *, .menu *::before, .menu *::after {
+    color: #e8edf7 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .98), 0 0 3px rgba(0, 0, 0, .85) !important;
+  }
+  .menu h1, .menu h2, .menu h3,
+  .menu .brand, .menu .main-title, .menu .card .name, .menu .card-art,
+  .menu .panel-label, .menu .titleblock h1.title, .menu .splash-title h2 {
+    font-family: var(--name-font) !important;
+    color: #e3c07a !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.98), 0 0 3px rgba(0,0,0,.9), 0 0 12px rgba(201,163,95,.4) !important;
+  }
+  .menu b, .menu strong, .menu .card .num, .menu .card .eyebrow,
+  .menu .chronicle-row .date, .menu .record-row .rank,
+  .menu .stat b, .menu .launch, .menu .hero, .menu .back-btn,
+  .menu .fullscreen-btn, .menu .contracts button, .menu .bot-tab, .menu .chat-send {
+    font-family: var(--font) !important;
+    color: #e3c07a !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.98), 0 0 3px rgba(0,0,0,.9), 0 0 12px rgba(201,163,95,.4) !important;
+  }
+  /* На светлых кнопках остаётся глубокий бронзовый текст — он читается на градиенте. */
+  .menu .hero.primary {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .98), 0 0 10px rgba(201, 163, 95, .45) !important;
+  }
+  .menu .back-btn,
+  .menu .card:not(.locked) .launch {
+    color: #3a2a12 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .95), 0 0 10px rgba(201, 163, 95, .4) !important;
+  }
+  /* Кнопка «Главное меню» — заметно крупнее остальной шапки. */
+  .menu .back-btn {
+    min-height: clamp(40px, 2.2vw, 56px);
+    padding: 0 clamp(16px, 1.6vw, 28px);
+    font-size: clamp(16px, 1.1vw, 24px);
+    letter-spacing: .08em;
+  }
+  /* Названия из заставки остаются в исходном виде — их не красил. */
+  .menu .splash-kicker { color: #95a2c6 !important; text-shadow: none !important; }
+  .menu .splash-title h2 { color: #f8faff !important; text-shadow: none !important; }
+  .menu .splash-title h2 .gold { color: #f8faff !important; text-shadow: none !important; }
+  .menu .splash-rule em { color: #ffd888 !important; text-shadow: none !important; }
+  .menu .titleblock .kicker { color: #8fe6ff !important; text-shadow: 1px 0 rgba(255,61,240,.55) !important; }
+  .menu .titleblock h1.title { color: #f8faff !important; text-shadow: none !important; }
+  .menu .titleblock h1.title span { color: #f8faff !important; text-shadow: none !important; }
+  .menu .titleblock .subtitle { color: #a8b8d8 !important; text-shadow: none !important; }
+
+  /* Шапку и блок контракта делаем крупнее. */
+  .menu .topbar,
+  .menu .topbar .brand,
+  .menu .topbar .sys { font-size: clamp(18px, 1.2vw, 24px); }
+  .menu .topbar .mark {
+    width: clamp(28px, 1.8vw, 36px); height: clamp(28px, 1.8vw, 36px);
+    font-size: clamp(16px, 1.1vw, 22px);
+  }
+  .menu .contracts .lead { font-size: clamp(18px, 1.2vw, 24px); margin-right: 6px; }
+  .menu .contracts button { font-size: clamp(16px, 1.1vw, 20px); padding: 10px 16px; }
+  .menu .contracts .note { font-size: clamp(16px, 1.1vw, 20px); }
+
+  /* Раскладка карточек 8–10 зафиксирована относительно размера экрана.
+     В отдельном макете это 447 / 404, 447 / 820, 447 / 1236 при размере 1894×390. */
+  .screen:not([data-screen="main"]) .cards .card {
+    position: absolute; left: 15.981%; width: 67.715%; height: 20.193%;
+    min-height: 0; pointer-events: auto;
+    transform: none !important; transition: none !important;
+  }
+  .screen:not([data-screen="main"]) .cards .card:nth-child(1) { top: 20.918%; }
+  .screen:not([data-screen="main"]) .cards .card:nth-child(2) { top: 42.457%; }
+  .screen:not([data-screen="main"]) .cards .card:nth-child(3) { top: 64%; }
+  /* В встроенном меню карточки опущены ниже крупного заголовка. */
+  html.embedded .screen:not([data-screen="main"]) .cards .card:nth-child(1) { top: 27.8%; }
+  html.embedded .screen:not([data-screen="main"]) .cards .card:nth-child(2) { top: 49.5%; }
+  html.embedded .screen:not([data-screen="main"]) .cards .card:nth-child(3) { top: 71.1%; }
+  /* Текст карточек в iframe — того же визуального размера, что и в макете. */
+  html.embedded .screen:not([data-screen="main"]) .cards .card {
+    gap: clamp(8px, 1.07vw, 17px); padding: clamp(8px, .94vw, 16px);
+  }
+  html.embedded .screen:not([data-screen="main"]) .card-art {
+    flex-basis: clamp(174px, 13.4vw, 375px); font-size: clamp(64px, 5.36vw, 121px);
+  }
+  html.embedded .screen:not([data-screen="main"]) .card-art small { font-size: clamp(12px, .94vw, 19px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy { gap: clamp(4px, .47vw, 9px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .num { font-size: clamp(38px, 2.68vw, 50px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .eyebrow { font-size: clamp(12px, .94vw, 17px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .name { font-size: clamp(21px, 1.68vw, 30px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .desc { font-size: clamp(13px, 1.14vw, 20px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .hint { font-size: clamp(12px, .94vw, 17px); }
+  html.embedded .screen:not([data-screen="main"]) .card-copy .launch { font-size: clamp(12px, .94vw, 17px); padding: 7px 12px; margin-top: 3px; }
+  /* Контракт в iframe остаётся под карточками и масштабируется вместе с ними. */
+  html.embedded .screen:not([data-screen="main"]) .contracts { top: 92%; }
+  html.embedded .screen:not([data-screen="main"]) .contracts .lead { font-size: clamp(10px, 1.2vw, 16px); }
+  html.embedded .screen:not([data-screen="main"]) .contracts button { font-size: clamp(9px, 1.07vw, 13px); padding: 6px 10px; }
+  html.embedded .screen:not([data-screen="main"]) .contracts .note { font-size: clamp(9px, 1.07vw, 13px); }
+
+  /* Обычный текст — «чёрное золото», подсветка при наведении — фиолетовая. */
+  :root {
+    --black-gold: #e3c07a;
+    --black-gold-lit: #c77dff;
+    --black-gold-glow: rgba(199, 125, 255, .6);
+  }
+  .menu .hero:hover,
+  .menu .side-actions button:hover,
+  .menu .back-btn:hover,
+  .menu .card:hover,
+  .menu .card:not(.locked) .launch:hover,
+  .menu .card.locked .launch:hover,
+  .menu .card:not(.locked):hover .launch,
+  .menu .card.locked:hover .launch,
+  .menu .contracts button:hover,
+  .menu .bot-tab:hover,
+  .menu .chat-send:hover,
+  .menu .fullscreen-btn:hover {
+    color: #c77dff !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.92), 0 0 7px rgba(199,125,255,.95), 0 0 20px rgba(199,125,255,.65) !important;
+    border-color: #c77dff !important;
+    background-position: 0 0, 100% 0, 0 0, 0 0;
+    box-shadow: 0 0 30px rgba(199,125,255,.55), inset 0 0 26px rgba(199,125,255,.32), inset 0 1px 0 rgba(199,125,255,.55) !important;
+    filter: none !important;
+  }
+  .menu .hero:hover::before,
+  .menu .hero:hover::after,
+  .menu .side-actions button:hover::before,
+  .menu .side-actions button:hover::after {
+    opacity: 1;
+    color: #c77dff !important;
+    background: linear-gradient(90deg, transparent, #c77dff, transparent);
+    text-shadow: 0 0 12px rgba(199,125,255,.8) !important;
+  }
+  .menu .hero.primary:hover {
+    text-shadow: 0 0 8px rgba(199,125,255,.85), 0 0 20px rgba(199,125,255,.6) !important;
+  }
+  .menu .hero:hover b, .menu .side-actions button:hover b, .menu .back-btn:hover b,
+  .menu .card:hover b, .menu .card .launch:hover b, .menu .contracts button:hover b,
+  .menu .bot-tab:hover b, .menu .chat-send:hover b, .menu .fullscreen-btn:hover b {
+    color: #c77dff !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.92), 0 0 7px rgba(199,125,255,.95), 0 0 20px rgba(199,125,255,.65) !important;
+  }
+
+  /* «Главное меню», «Начать…» и «Войти…» — такой же стиль и размер, как у пунктов главного меню. */
+  .menu .back-btn,
+  .menu .card:not(.locked) .launch,
+  .menu .card.locked .launch {
+    color: #3a2a12 !important;
+    text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 10px rgba(201,163,95,.4) !important;
+    font: 700 clamp(14px, .95vw, 21px)/1 var(--font) !important;
+    letter-spacing: .08em !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 534px !important;
+    min-height: 64px !important;
+    text-align: center !important;
+    padding: 0 !important;
+    border: 1px solid rgba(105,236,255,.5) !important;
+    background:
+      radial-gradient(circle at 18% 50%, rgba(105,236,255,.22), transparent 42%),
+      radial-gradient(circle at 82% 50%, rgba(255,61,240,.2), transparent 42%),
+      linear-gradient(90deg, rgba(255,61,240,.2) 0 3px, transparent 3px),
+      linear-gradient(180deg, rgba(20,18,44,.92), rgba(6,8,20,.96)) !important;
+    background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%;
+    background-position: 100% 0, 0 0, 0 0, 0 0;
+    box-shadow: inset 0 1px 0 rgba(105,236,255,.18), inset 0 0 0 1px rgba(255,61,240,.12) !important;
+    clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px) !important;
+    filter: none !important;
+  }
+  /* На главном экране кнопка возврата не нужна. */
+  .screen[data-screen="main"] .menu .back-btn { display: none !important; }
+
+  @media (max-width: 1200px) {
+    .screen[data-screen="main"] .side-right,
+    .screen[data-screen="main"] .side-slots {
+      position: static; top: auto; bottom: auto; transform: none;
+      width: min(100%, 420px); height: auto;
+      margin: 12px auto 0;
+    }
+    .screen[data-screen="main"] .side-slots .slot:nth-child(1),
+    .screen[data-screen="main"] .side-slots .slot:nth-child(2),
+    .screen[data-screen="main"] .side-right .slot,
+    .screen[data-screen="main"] .stats {
+      position: static; left: auto; right: auto; top: auto; width: auto; height: auto;
+    }
+    .screen[data-screen="main"] .side-slots { display: flex; flex-direction: row; }
+    .screen[data-screen="main"] .stats { overflow: visible; }
+    .screen[data-screen="main"] .slot { flex: 1 1 0; height: 120px; }
+  }
+
+  @media (max-width: 900px) {
+    .screen:not([data-screen="main"]) .archive { display: none; }
+    .screen[data-screen="main"] .layout { grid-template-columns: minmax(0, 1fr); }
+    .screen[data-screen="main"] .archive { height: auto; min-height: 0; }
+    .layout { grid-template-columns: 1fr; }
+    .archive { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+    .archive .panel-label { flex-basis: 100%; }
+    .side-actions { flex-basis: 100%; flex-direction: row; flex-wrap: wrap; }
+    .side-actions button { width: auto; }
+    .screen[data-screen="main"] .main-title { flex-basis: 100%; }
+    .screen[data-screen="main"] .hero-actions,
+    .screen[data-screen="main"] .side-actions { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
+    .screen[data-screen="main"] .hero,
+    .screen[data-screen="main"] .side-actions button { width: auto; min-height: 44px; }
+    .cards { grid-template-columns: 1fr; }
+    .card { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage"></div>
+
+<template id="menuTemplate">
+  <canvas class="galaxy"></canvas>
+  <div class="veil"></div>
+  <div class="menu">
+    <div class="splash-title">
+      <div class="splash-kicker">Квантовый разлом | протокол затмение</div>
+      <h2><span>Солнечная</span><span class="gold">Оборона</span></h2>
+      <div class="splash-rule"><i></i><em>Затмение</em><i></i></div>
+    </div>
+    <div class="topbar">
+      <button type="button" class="back-btn" data-go="main">Главное меню</button>
+      <div class="brand"><span class="mark">*</span><span>СОЛНЕЧНАЯ ОБОРОНА <em>| ЗАТМЕНИЕ</em></span></div>
+      <div class="sys">СЕКТОР СОЛНЦА | 2187 &nbsp; <b>СИСТЕМА ОНЛАЙН</b></div>
+    </div>
+
+    <div class="layout">
+      <aside class="archive">
+        <div class="main-title">Главное меню</div>
+        <div class="hero-actions">
+          <button type="button" class="hero primary" data-go="attack">Оборона</button>
+          <button type="button" class="hero" data-go="continue">Продолжить</button>
+        </div>
+        <div class="side-actions">
+          <button type="button" data-game="btn-menu-leaderboard">Рейтинг</button>
+          <button type="button" data-game="btn-menu-chronicle">Хроники</button>
+          <button type="button" data-game="btn-menu-achievements">Награды</button>
+          <button type="button" data-game="btn-menu-settings">Настройки</button>
+          <button type="button" class="voice" data-game="btn-menu-voice">Озвучка: включена</button>
+          <button type="button" data-game="btn-menu-sun-attack">Атака Солнца: Авто</button>
+          <button type="button" data-game="btn-menu-codex">Кодекс</button>
+          <button type="button" class="wide" data-game="btn-menu-minigame">Планетарные вылазки</button>
+          <button type="button" class="wide" data-game="btn-menu-galaxy">Галактическая карта</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div class="titleblock">
+          <div class="kicker">Орбитальный командный симулятор</div>
+          <h1 class="title">СОЛНЕЧНАЯ <span>ОБОРОНА</span></h1>
+          <div class="subtitle">ЗАТМЕНИЕ <i></i> ВЫБОР РЕЖИМА</div>
+        </div>
+
+        <div class="cards">
+          <button type="button" class="card">
+            <span class="card-art card-art--development" aria-hidden="true"><i>*</i><small>картинка</small></span>
+            <span class="card-copy">
+              <span class="num">01</span>
+              <span class="eyebrow">Кампания | Progression</span>
+              <span class="name">Развитие 13 ОРБИТ</span>
+              <span class="desc">13 орбит открываются по одной, с карточками-знакомствами. Волны мягче, передышка длиннее, больше алмазов.</span>
+              <span class="hint">Для тех, кто любит постепенный рост.</span>
+              <span class="launch">НАЧАТЬ КАМПАНИЮ &gt;</span>
+            </span>
+          </button>
+          <button type="button" class="card">
+            <span class="card-art card-art--arena" aria-hidden="true"><i>*</i><small>картинка</small></span>
+            <span class="card-copy">
+              <span class="num">02</span>
+              <span class="eyebrow">Арена | Endless</span>
+              <span class="name">Бесконечная война РЕКОРД</span>
+              <span class="desc">Все 13 слотов сразу, боссы каждые 6 волн, враги крепче, счёт ×1.35. Военные рубежи каждые 5 волн.</span>
+              <span class="hint">Для тех, кто уже знает способности.</span>
+              <span class="launch">НАЧАТЬ АРЕНУ &gt;</span>
+            </span>
+          </button>
+          <button type="button" class="card locked">
+            <span class="card-art card-art--expansion" aria-hidden="true"><i>*</i><small>картинка</small></span>
+            <span class="card-copy">
+              <span class="num">03</span>
+              <span class="eyebrow">Endgame | Открыто на 20-й волне</span>
+              <span class="name">Галактическая экспансия 55 СЕКТОРОВ</span>
+              <span class="desc">Реликвии, кристаллы, пассивный доход. С 26-го сектора - отдельный финал у ядра галактики.</span>
+              <span class="hint">Откроется после 20-й волны в любом режиме.</span>
+              <span class="launch">ВОЙТИ В ГАЛАКТИКУ &gt;</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="contracts">
+          <span class="lead">Контракт до старта:</span>
+          <button type="button" data-contract="haste">! Темп +20%</button>
+          <button type="button" data-contract="poor">$ Доход -50%</button>
+          <button type="button" data-contract="silent">O Солнце молчит</button>
+          <span class="note">* За каждую зачищенную волну - x1.5 алмазов.</span>
+        </div>
+      </main>
+    </div>
+
+    <div class="side-right">
+      <div class="stats">
+        <div class="panel-label">Личный архив</div>
+        <div class="stat"><span>Рекорд</span><b class="gold">12 480</b></div>
+        <div class="stat"><span>Лучшая волна</span><b>27</b></div>
+        <div class="stat"><span>Рекорд войны</span><b>41</b></div>
+        <div class="stat"><span>Алмазы</span><b>3 072</b></div>
+        <div class="stat"><span>Награды</span><b>11 / 38</b></div>
+        <div class="stat"><span>Уничтожено</span><b>8 914</b></div>
+      </div>
+      <div class="slot">
+        <div class="slot-head">Планетарные вылазки</div>
+        <div class="slot-body">
+          <div class="records">
+            <div class="record-row head"><span class="rank">N</span><span class="place">Локация</span><b>Рекорд</b></div>
+            <div class="record-row"><span class="rank">01</span><span class="place">Аурелия</span><b>41 200</b></div>
+            <div class="record-row"><span class="rank">02</span><span class="place">Веста-9</span><b>38 740</b></div>
+            <div class="record-row"><span class="rank">03</span><span class="place">Квантовый Разлом</span><b>31 905</b></div>
+            <div class="record-row"><span class="rank">04</span><span class="place">Пояс Пожирателей</span><b>27 460</b></div>
+            <div class="record-row"><span class="rank">05</span><span class="place">Ядро Галактики</span><b>22 118</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-slots">
+      <div class="slot">
+        <div class="slot-head">Хроники</div>
+        <div class="slot-body">
+          <div class="chronicle">
+            <div class="chronicle-row"><span class="date">2187.04.12</span><span>Орбита 07 | затмение стабилизировано</span></div>
+            <div class="chronicle-row"><span class="date">2187.04.13</span><span>Сектор Солнца | пожиратели отброшены</span></div>
+            <div class="chronicle-row"><span class="date">2187.04.15</span><span>Живой щит | успешная регенерация</span></div>
+            <div class="chronicle-row"><span class="date">2187.04.18</span><span>Корабли-призраки | след потерян</span></div>
+            <div class="chronicle-row"><span class="date">2187.04.21</span><span>Квантовый разлом | переход открыт</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="slot">
+        <div class="slot-head">Чат</div>
+        <div class="slot-body">
+          <div class="chat">
+            <div class="bot-tabs" role="tablist" aria-label="Боты-подсказчики"></div>
+            <div class="chat-messages" role="log" aria-live="polite"></div>
+            <form class="chat-form" autocomplete="off">
+              <input class="chat-field" type="text" placeholder="Напиши боту-подсказчику..." aria-label="Сообщение боту">
+              <button class="chat-send" type="submit" aria-label="Отправить сообщение">></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footline">
+      <span><b>ПК-управление:</b> мышь + горячие клавиши | <kbd>ПКМ</kbd> ланс | <kbd>R</kbd> сверхвспышка | <kbd>Space</kbd> ускорение</span>
+    </div>
+    <button type="button" class="fullscreen-btn" aria-label="На весь экран" title="На весь экран">[ ] На весь экран</button>
+  </div>
+</template>
+
+<script>
+(function () {
+  'use strict';
+  // Внутри игры меню живёт в iframe: карточки нужно опускать ниже заголовка.
+  if (window.parent && window.parent !== window) {
+    document.documentElement.classList.add('embedded');
+  }
+  const stage = document.getElementById('stage');
+  const tpl = document.getElementById('menuTemplate');
+  // Только выбранный стиль — «Терминал-07». Метки зон на экране не показываем.
+  const screens = [
+    { name: 'main' },
+    { name: 'attack' },
+    { name: 'continue' }
+  ];
+
+  const built = screens.map(function (def, i) {
+    const section = document.createElement('section');
+    section.className = 'screen' + (i === 0 ? ' active' : '');
+    section.dataset.style = 'terminal';
+    section.dataset.screen = def.name;
+    section.appendChild(tpl.content.cloneNode(true));
+    stage.appendChild(section);
+    return { section: section, index: i };
+  });
+
+  // Окно 16: боты с назначениями. Всё ищется внутри конкретного .chat,
+  // потому что шаблон клонируется в три экрана и id повторяться не должны.
+  function startChat() {
+    const BOTS = {
+      tactics: {
+        name: 'Тактик флота',
+        short: 'Тактик',
+        color: '#69ecff',
+        purpose: 'волны, строй и окна уязвимости босса',
+        greeting: 'Тактик флота на связи. Назначение: волны, строй и окна уязвимости. /help - команды.',
+        rules: [
+          [/задани|квест|мисси|наград|цел/i, ['План на бой: волны 1-4 держи строй, 5-8 усили ланс, 9-12 держи щит на сверхвспышку.', 'Цель - удержать орбиту до 12-й волны. За неё дадут 500 алмазов и чертёж корабля.']],
+          [/корабль|флот|эскадр|юнит|стро/i, ['Истребители в центре, тяжёлые корабли на флангах, разведчики по краям орбиты.', 'Сначала прокачай щит флагмана, потом увеличивай эскадру.']],
+          [/босс|пожирател|уязвим|ядро/i, ['Окно уязвимости: после третьей вспышки ядро открыто на 4 секунды. Ланс + сверхвспышка.', 'На босса сначала снимай щит сверхвспышкой, потом бей по ядру лансом.']],
+          [/волн|атак|режим|вспыш/i, ['Режим атаки Солнца включай только на боссе: сначала щит, потом ядро.', 'Между волнами обновляй щит и не трать алмазы на косметику.']],
+          [/помощ|что делать|как играть|совет/i, ['Совет: держи ланс на 8-й волне, щит на 12-й, сверхвспышку - на босса.', 'Сначала прокачай ланс, потом эскадру - так волна держится легче.']]
+        ],
+        fallback: ['Флот ждёт приказ. Уточни про волну, строй или пожирателя.', 'Тактическая сводка не распознала запрос. Повтори иначе.', 'Связь с эскадрой нестабильна... задай вопрос короче.']
+      },
+      engineer: {
+        name: 'Инженер щита',
+        short: 'Инженер',
+        color: '#c77dff',
+        purpose: 'щит, энергия и приоритеты апгрейдов',
+        greeting: 'Инженер щита на связи. Назначение: щит, энергия и апгрейды. /help - команды.',
+        rules: [
+          [/щит|энерг|заряд|реген/i, ['Щит: базовая регенерация 2%/с, в тени 6%/с. Перед волной держи заряд выше 60%.', 'Держи запас энергии на сверхвспышку - она снимает щит босса.']],
+          [/ремонт|почин|чинить|здоров/i, ['Ремонт между волнами: флагман > ланс > эскадра. Лёгкие корабли дешевле заменить.', 'Не спеши чинить лёгкие корабли - замени их дешевле.']],
+          [/алмаз|ресурс|материал|наград/i, ['Алмазы вкладывай в щит и ланс - окупается быстрее.', 'Ресурсы капают за вылазки на планеты. Аурелия даёт больше очков.']],
+          [/апгрейд|прокач|улучш|уровен/i, ['Приоритет: щит > скорострельность > урон ланса. Каждый 4-й уровень даёт регенерацию.', 'До 8-й волны качай щит, после - ланс.']]
+        ],
+        fallback: ['Инженерная телеметрия молчит. Спроси про щит, ремонт или ресурсы.', 'Проверь запрос - я отвечаю только по технике.', 'Дай диагностику... то есть переформулируй вопрос.']
+      },
+      scout: {
+        name: 'Разведчик сектора',
+        short: 'Разведчик',
+        color: '#ff3df0',
+        purpose: 'карта сектора, планеты, аномалии и рекорды',
+        greeting: 'Разведчик на связи. Назначение: карта, планеты и аномалии. /help - команды.',
+        rules: [
+          [/планет|систем|сектор|локац/i, ['В секторе Солнца три планеты. Аурелия даёт больше всего очков, Веста-9 стабильнее.', 'Веста-9 стабильна, но награда меньше. Выбирай по риску.']],
+          [/разлом|портал|переход|затмени/i, ['Квантовый разлом открыт, но переход нестабилен - жди затмение.', 'Через разлом идти можно, только когда щит полностью заряжен.']],
+          [/аномал|призрак|след|пояс/i, ['Корабли-призраки появляются у пояса Пожирателя. Держи дистанцию.', 'След потерян у пояса Пожарного - не заходи туда без сверхвспышки.']],
+          [/кто ты|ты кто|имя|привет|здрав/i, ['Я разведчик Седой. Сканирую сектор с орбиты 07.', 'Привет, командир. Докладываю обстановку по сектору Солнца.']],
+          [/секрет|тайн|сокровищ|рекорд/i, ['Рекорд 41 200 держит Аурелия. Секрет - не задерживаться на орбите.', 'Говорят, корабли-призраки появляются у пояса Пожарного.']]
+        ],
+        fallback: ['Сканер шумит. Спроси про планету, разлом или рекорд.', 'Данных нет. Попробуй другой сектор или задай вопрос точнее.', '... сигнал уходит в помехи. Повтори запрос.']
+      },
+      logistics: {
+        name: 'Логист',
+        short: 'Логист',
+        color: '#ffd75f',
+        purpose: 'ресурсы, скрап и маршруты вылазок',
+        greeting: 'Логист на связи. Назначение: ресурсы, скрап и маршруты. /help - команды.',
+        rules: [
+          [/скрап|ресурс|запас|инвентар/i, ['Скрап капает за рейды, алмазы - за первые прохождения волн и планет.', 'Запас: 3 ячейки щита, 1 модуль ланса, 2 сверхвспышки.']],
+          [/маршрут|вылазк|планет|куда идти/i, ['Маршрут: Аурелия > Веста-9 > Разлом. Так успеешь до 12-й волны.', 'Сначала Аурелия на очки, потом Веста-9 на стабильность.']],
+          [/обмен|торг|купить|продать/i, ['Обменивай скрап на щит до 8-й волны, потом на урон.', 'Продавай лишний скрап только после апгрейда ланса.']],
+          [/алмаз|наград|бонус/i, ['Алмазы храни до 8-й волны, потом вкладывай в ланс.', 'Бонус за первое прохождение сектора - 500 алмазов.']]
+        ],
+        fallback: ['Склад молчит. Спроси про скрап, маршрут или запас.', 'Нет данных по поставкам. Уточни запрос.', '... реестр не отвечает. Повтори.']
+      },
+      archivist: {
+        name: 'Архивариус',
+        short: 'Архив',
+        color: '#8c6a2f',
+        purpose: 'хроники, коды доступа и секреты затмения',
+        greeting: 'Архивариус на связи. Назначение: хроники, коды и секреты. /help - команды.',
+        rules: [
+          [/хроник|истори|дата|2187/i, ['Хроника: 2187.04.12 затмение стабилизировано, 04.21 разлом открыт.', 'Оборона началась в 2187 году, когда тень перекрыла орбиту 07.']],
+          [/код|доступ|терминал|парол/i, ['Код доступа к архиву: SOL-07. Введи его в терминале сектора.', 'Код меняется после каждой волны. Следующий ключ - SOL-12.']],
+          [/секрет|тайн|загадк/i, ['Секрет: пожиратель теряет щит после третьей вспышки.', 'В архиве сказано: не входи в разлом без полного щита.']],
+          [/кто ты|привет|здрав/i, ['Я хранитель архива. Хроники затмения у меня на ленте.', 'Приветствую, командир. Архив открыт для тебя.']]
+        ],
+        fallback: ['Архив не распознал запрос. Спроси про хронику, код или секрет.', 'Страница отсутствует. Уточни тему.', '... лента молчит. Повтори запрос.']
+      }
+    };
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function botReply(botId, text) {
+      const bot = BOTS[botId];
+      for (let i = 0; i < bot.rules.length; i++) {
+        if (bot.rules[i][0].test(text)) return pick(bot.rules[i][1]);
+      }
+      return pick(bot.fallback);
+    }
+
+    function commandReply(botId, text) {
+      const cmd = text.split(/\s+/)[0].toLowerCase();
+      if (cmd === '/help') {
+        return 'Команды:\n/help - назначения и список команд\n/roles - роли ботов\n/goal - текущая цель\n/hint - подсказка по теме\n/clear - очистить этот чат';
+      }
+      if (cmd === '/roles') {
+        return Object.keys(BOTS).map(function (id) {
+          return BOTS[id].name + ': ' + BOTS[id].purpose;
+        }).join('\n');
+      }
+      if (cmd === '/goal') {
+        return 'Цель: удержать орбиту до 12-й волны, открыть квантовый разлом и вывести флот в сектор 26.';
+      }
+      if (cmd === '/hint') {
+        const group = BOTS[botId].rules[Math.floor(Math.random() * BOTS[botId].rules.length)][1];
+        return pick(group);
+      }
+      return null;
+    }
+
+    document.querySelectorAll('.screen').forEach(function (section) {
+      const chat = section.querySelector('.chat');
+      if (!chat || chat.dataset.chatReady) return;
+      chat.dataset.chatReady = '1';
+
+      const tabsEl = chat.querySelector('.bot-tabs');
+      const messagesEl = chat.querySelector('.chat-messages');
+      const form = chat.querySelector('.chat-form');
+      const input = chat.querySelector('.chat-field');
+      const history = {};
+      let currentBot = 'tactics';
+
+      function addMsg(who, text, botId, save) {
+        if (save !== false) history[botId].push({ who: who, text: text, botId: botId });
+        const div = document.createElement('div');
+        div.className = 'msg ' + who;
+        if (who === 'bot') {
+          div.style.setProperty('--bot-accent', BOTS[botId].color);
+          const label = document.createElement('span');
+          label.className = 'who';
+          label.textContent = BOTS[botId].name;
+          div.appendChild(label);
+        }
+        div.appendChild(document.createTextNode(text));
+        messagesEl.appendChild(div);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      function switchBot(id) {
+        currentBot = id;
+        tabsEl.querySelectorAll('.bot-tab').forEach(function (tab) {
+          const on = tab.dataset.bot === id;
+          tab.classList.toggle('active', on);
+          tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        messagesEl.innerHTML = '';
+        if (!history[id]) {
+          history[id] = [{ who: 'bot', text: BOTS[id].greeting, botId: id }];
+        }
+        history[id].forEach(function (m) { addMsg(m.who, m.text, m.botId, false); });
+        input.placeholder = 'Напиши ' + BOTS[id].name + '...';
+      }
+
+      Object.keys(BOTS).forEach(function (id) {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'bot-tab';
+        tab.dataset.bot = id;
+        tab.setAttribute('role', 'tab');
+        tab.textContent = BOTS[id].short || BOTS[id].name;
+        tab.title = BOTS[id].name + ': ' + BOTS[id].purpose;
+        tab.setAttribute('aria-label', tab.title);
+        tab.addEventListener('click', function () { switchBot(id); });
+        tabsEl.appendChild(tab);
+      });
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        const askedBot = currentBot;
+        if (text.toLowerCase() === '/clear') {
+          history[askedBot] = [{ who: 'bot', text: BOTS[askedBot].greeting, botId: askedBot }];
+          messagesEl.innerHTML = '';
+          history[askedBot].forEach(function (m) { addMsg(m.who, m.text, m.botId, false); });
+          return;
+        }
+        addMsg('user', text, askedBot);
+
+        const typing = document.createElement('div');
+        typing.className = 'typing';
+        typing.textContent = BOTS[askedBot].name + ' печатает...';
+        messagesEl.appendChild(typing);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+        const delay = 400 + Math.random() * 800;
+        setTimeout(function () {
+          typing.remove();
+          const command = commandReply(askedBot, text);
+          const reply = { who: 'bot', text: command || botReply(askedBot, text), botId: askedBot };
+          history[askedBot].push(reply);
+          if (currentBot === askedBot) addMsg(reply.who, reply.text, reply.botId, false);
+        }, delay);
+      });
+
+      switchBot(currentBot);
+    });
+  }
+  startChat();
+
+  function show(name) {
+    built.forEach(function (b) { b.section.classList.toggle('active', b.section.dataset.screen === name); });
+    const active = built.filter(function (b) { return b.section.dataset.screen === name; })[0];
+    if (active) {
+      const canvas = active.section.querySelector('.galaxy');
+      if (canvas && canvas.clientWidth) paint(canvas, 24601 + (active.index === 0 ? 0 : 137));
+    }
+  }
+  document.addEventListener('click', function (event) {
+    const btn = event.target.closest('[data-go]');
+    if (btn) show(btn.dataset.go);
+  });
+
+  // Лёгкая галактика в духе входной сцены: звёзды + две размытые спирали.
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function rgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function paint(canvas, seed) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(640, Math.round(canvas.clientWidth * dpr));
+    const h = Math.max(480, Math.round(canvas.clientHeight * dpr));
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const rnd = mulberry32(seed);
+    const cx = w / 2, cy = h / 2, maxR = Math.min(w, h) * .48;
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * .74);
+    bg.addColorStop(0, '#101a3a'); bg.addColorStop(.46, '#060a18'); bg.addColorStop(1, '#02030a');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.filter = 'blur(' + Math.round(18 * dpr) + 'px)';
+    ctx.lineCap = 'round';
+    for (let arm = 0; arm < 2; arm++) {
+      const grad = ctx.createLinearGradient(cx, cy, cx + (arm ? maxR : -maxR), cy);
+      grad.addColorStop(0, rgba('#dceaff', .2));
+      grad.addColorStop(.34, rgba(arm ? '#ff3df0' : '#69ecff', .34));
+      grad.addColorStop(1, rgba('#4d6fae', 0));
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 42 * dpr;
+      ctx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const t = i / 90;
+        const ang = arm * Math.PI + t * 4.6 + (arm ? -.1 : .1);
+        const r = t * maxR;
+        const x = cx + Math.cos(ang) * r * 1.18;
+        const y = cy + Math.sin(ang) * r * .56;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const colors = ['#ffffff', '#dceaff', '#9fc8f0', '#69ecff', '#ff9df4'];
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * w, y = rnd() * h;
+      const s = (.35 + rnd() * 1.2) * dpr;
+      ctx.fillStyle = rgba(colors[i % colors.length], .12 + rnd() * .5);
+      ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+    }
+    const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 60 * dpr);
+    core.addColorStop(0, 'rgba(255,244,214,.5)');
+    core.addColorStop(.3, 'rgba(255,190,110,.12)');
+    core.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(cx, cy, 60 * dpr, 0, Math.PI * 2); ctx.fill();
+  }
+  function paintAll() {
+    document.querySelectorAll('.screen').forEach(function (s, i) {
+      const c = s.querySelector('.galaxy');
+      if (c && c.clientWidth) paint(c, 24601 + (i === 0 ? 0 : 137));
+    });
+  }
+  // Связь с игрой: отдельно макет работает как есть, а внутри solar-defense.html
+  // отправляет команды родительскому окну и показывает реальную статистику.
+  function sendToGame(data) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ source: 'terminal-07' }, data), '*');
+    }
+  }
+  function updateFullscreenButtons(on) {
+    document.querySelectorAll('.fullscreen-btn').forEach(function (b) {
+      b.classList.toggle('on', !!on);
+      const label = on ? '[X] Свернуть' : '[ ] На весь экран';
+      b.textContent = label;
+      b.setAttribute('aria-label', label);
+      b.title = label;
+    });
+  }
+  document.addEventListener('click', function (event) {
+    const fullscreen = event.target.closest('.fullscreen-btn');
+    if (fullscreen) {
+      if (window.parent && window.parent !== window) {
+        sendToGame({ type: 'solar-action', action: 'btn-fullscreen' });
+      } else {
+        const el = document.documentElement;
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document);
+        } else {
+          const request = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (request) request.call(el);
+        }
+      }
+      return;
+    }
+    const side = event.target.closest('.side-actions [data-game]');
+    if (side) { sendToGame({ type: 'solar-action', action: side.dataset.game }); return; }
+    const contract = event.target.closest('.contracts [data-contract]');
+    if (contract) { sendToGame({ type: 'solar-contract', contract: contract.dataset.contract }); return; }
+    const launch = event.target.closest('.card .launch');
+    if (!launch) return;
+    const card = launch.closest('.card');
+    if (!card || card.classList.contains('locked')) return;
+    const screen = launch.closest('.screen');
+    if (screen && screen.dataset.screen === 'continue') { sendToGame({ type: 'solar-resume' }); return; }
+    const num = card.querySelector('.num');
+    const mode = num && num.textContent.trim() === '02' ? 'war' : 'development';
+    sendToGame({ type: 'solar-start', mode: mode });
+  });
+  window.addEventListener('message', function (event) {
+    const data = event.data || {};
+    if (data.source !== 'solar-defense') return;
+    if (data.type === 'solar-stats' && Array.isArray(data.values)) {
+      const cells = document.querySelectorAll('.stats .stat b');
+      cells.forEach(function (el, i) {
+        const value = data.values[i % data.values.length];
+        if (value != null && value !== '') el.textContent = value;
+      });
+    }
+    if (typeof data.galaxyUnlocked === 'boolean') {
+      document.querySelectorAll('.side-actions [data-game="btn-menu-galaxy"]').forEach(function (b) { b.hidden = !data.galaxyUnlocked; });
+      if (data.galaxyUnlocked) document.querySelectorAll('.card.locked').forEach(function (c) { c.classList.remove('locked'); });
+    }
+    if (data.type === 'solar-fullscreen') updateFullscreenButtons(data.on);
+  });
+  document.addEventListener('fullscreenchange', function () {
+    if (!window.parent || window.parent === window) {
+      updateFullscreenButtons(!!(document.fullscreenElement || document.webkitFullscreenElement));
+    }
+  });
+
+  // Окна «Хроники», «Личный архив» и «Планетарные вылазки» используют
+  // ровно тот размер текста, что и сообщения чата.
+  function syncChatTextSize() {
+    const msg = document.querySelector('.chat-messages .msg');
+    if (!msg) return;
+    document.documentElement.style.setProperty('--chat-size', getComputedStyle(msg).fontSize);
+  }
+  window.addEventListener('resize', function () { paintAll(); syncChatTextSize(); });
+  paintAll();
+  syncChatTextSize();
+})();
+</script>
+</body>
+</html>

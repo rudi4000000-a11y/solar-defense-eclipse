@@ -1,0 +1,56 @@
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+
+GAME="$PWD/solar-defense.html"
+PORT=5173
+URL="http://127.0.0.1:$PORT/solar-defense.html"
+
+if [ ! -f "$GAME" ]; then
+  echo "Не найден файл solar-defense.html рядом с этим скриптом."
+  read -r -p "Нажмите Enter, чтобы закрыть..."
+  exit 1
+fi
+
+# Основной путь: Python-лаунчер сам поднимает/переиспользует HTTP-сервер
+# на фиксированном порту. file:// ломает PWA и меняет origin localStorage.
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 "$PWD/start-game.py" "$@"
+fi
+if command -v python >/dev/null 2>&1; then
+  exec python "$PWD/start-game.py" "$@"
+fi
+
+server_up() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsS --max-time 1 "$URL" >/dev/null 2>&1
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q -T 1 -O /dev/null "$URL" >/dev/null 2>&1
+  else
+    return 1
+  fi
+}
+
+# Запасной путь без Python: статический сервер на том же порту.
+if ! server_up; then
+  if command -v ruby >/dev/null 2>&1; then
+    (ruby -run -e httpd . -p "$PORT" >/dev/null 2>&1 &)
+  elif command -v php >/dev/null 2>&1; then
+    (php -S "127.0.0.1:$PORT" >/dev/null 2>&1 &)
+  else
+    osascript -e 'display alert "Солнечная Оборона" message "Для запуска нужен Python 3 или Ruby — через file:// прогресс и PWA работают неправильно."'
+    exit 1
+  fi
+  sleep 1
+fi
+
+for app in \
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" \
+  "/Applications/Chromium.app/Contents/MacOS/Chromium" \
+  "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"; do
+  if [ -x "$app" ]; then
+    exec "$app" "--app=$URL" --window-size=1280,800
+  fi
+done
+
+open "$URL"

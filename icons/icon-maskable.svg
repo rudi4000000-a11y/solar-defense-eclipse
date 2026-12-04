@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Солнечная Оборона: Затмение">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="78%">
+      <stop offset="0" stop-color="#1b1039"/>
+      <stop offset="0.55" stop-color="#080b1b"/>
+      <stop offset="1" stop-color="#03040c"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="40%" cy="36%" r="68%">
+      <stop offset="0" stop-color="#fff9dc"/>
+      <stop offset="0.32" stop-color="#ffd36a"/>
+      <stop offset="0.68" stop-color="#ff8a2a"/>
+      <stop offset="1" stop-color="#cf3f0d"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#83e8ff"/>
+      <stop offset="0.5" stop-color="#b794ff"/>
+      <stop offset="1" stop-color="#ffd36a"/>
+    </linearGradient>
+    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <g transform="translate(51.2 51.2) scale(0.8)">
+    <g fill="#dce6ff" opacity="0.75">
+      <circle cx="78" cy="92" r="2.4"/>
+      <circle cx="132" cy="58" r="1.6"/>
+      <circle cx="412" cy="86" r="2"/>
+      <circle cx="458" cy="150" r="1.5"/>
+      <circle cx="66" cy="352" r="1.8"/>
+      <circle cx="118" cy="430" r="2.2"/>
+      <circle cx="430" cy="404" r="1.6"/>
+      <circle cx="390" cy="462" r="1.4"/>
+      <circle cx="176" cy="470" r="1.8"/>
+      <circle cx="474" cy="300" r="1.7"/>
+    </g>
+
+    <g filter="url(#glow)">
+      <circle cx="248" cy="250" r="152" fill="url(#sun)"/>
+    </g>
+
+    <g stroke="#ffb347" stroke-linecap="round" opacity="0.72">
+      <path d="M248 54v-28" stroke-width="7"/>
+      <path d="M248 446v28" stroke-width="7"/>
+      <path d="M52 250H24" stroke-width="7"/>
+      <path d="M444 250h28" stroke-width="7"/>
+      <path d="M110 112L90 92" stroke-width="6"/>
+      <path d="M386 388l20 20" stroke-width="6"/>
+      <path d="M110 388l-20 20" stroke-width="6"/>
+      <path d="M386 112l20-20" stroke-width="6"/>
+      <path d="M160 70l-10-24" stroke-width="5"/>
+      <path d="M336 430l10 24" stroke-width="5"/>
+      <path d="M70 160l-24-10" stroke-width="5"/>
+      <path d="M430 336l24 10" stroke-width="5"/>
+    </g>
+
+    <ellipse cx="256" cy="276" rx="204" ry="76" fill="none" stroke="url(#ring)" stroke-width="7" opacity="0.9" transform="rotate(-17 256 276)"/>
+
+    <circle cx="292" cy="218" r="116" fill="#070a18" opacity="0.93"/>
+    <circle cx="292" cy="218" r="116" fill="none" stroke="#b794ff" stroke-width="3" opacity="0.4"/>
+
+    <circle cx="420" cy="204" r="17" fill="#83e8ff"/>
+    <circle cx="414" cy="198" r="5" fill="#e8fbff" opacity="0.8"/>
+    <circle cx="420" cy="204" r="25" fill="none" stroke="#83e8ff" stroke-width="2" opacity="0.3"/>
+
+    <circle cx="96" cy="318" r="9" fill="#ffd36a"/>
+    <circle cx="96" cy="318" r="14" fill="none" stroke="#ffd36a" stroke-width="1.6" opacity="0.35"/>
+  </g>
+</svg>

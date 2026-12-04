@@ -1,0 +1,12 @@
+@font-face {
+    font-family: 'CyberSiberia';
+    src: url('CyberSiberia.eot');
+    src: local('CyberSiberia'),
+        url('CyberSiberia.eot?#iefix') format('embedded-opentype'),
+        url('CyberSiberia.woff2') format('woff2'),
+        url('CyberSiberia.woff') format('woff'),
+        url('CyberSiberia.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
